@@ -1,0 +1,6 @@
+Generated with WonderLab Motion Studio.
+
+
+
+Other assigned assets: supplied by the operator; verify redistribution rights.
+Dependencies: Three.js (MIT), Lucide (ISC), Vite (MIT), MediaPipe Pose (Apache-2.0; see upstream package/repository notices and model terms). See licenses/ and installed npm package notices. This export is not a license audit.

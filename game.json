@@ -1,0 +1,169 @@
+{
+  "formatVersion": 1,
+  "templateId": "runner",
+  "name": "WonderLab Jungle Run",
+  "branding": {
+    "title": "WONDER RUN",
+    "primary": "#d6f65c",
+    "accent": "#304d3d",
+    "background": "#dfe8db"
+  },
+  "settings": {
+    "mode": "auto",
+    "difficulty": "normal",
+    "jumpInput": "hands",
+    "handsFree": true,
+    "character": {
+      "scale": 1,
+      "facing": 180,
+      "clips": {
+        "idle": 1,
+        "run": 3,
+        "jump": 2,
+        "duck": 0
+      }
+    },
+    "objects": {
+      "environment": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "road": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "tree": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "rock": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "bush": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "log": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "jumpObstacle": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "duckObstacle": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "collectible": {
+        "scale": 1,
+        "rotation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "offset": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    "environment": {
+      "mode": "static",
+      "length": 24,
+      "density": 1,
+      "clearance": 2,
+      "seed": 2026
+    },
+    "thresholds": {
+      "lean": 0.1,
+      "squat": 0.22,
+      "jump": 0.12,
+      "swing": 2.8,
+      "step": 0.16
+    }
+  },
+  "assets": {
+    "character": {
+      "path": "game-assets/1237e90a7149bb178c625923be6dcb741d1aa144f2850ef2219244cf4ba7c6e6.glb",
+      "name": "Boy.glb",
+      "type": "model/gltf-binary",
+      "bytes": 2980904,
+      "sha256": "1237e90a7149bb178c625923be6dcb741d1aa144f2850ef2219244cf4ba7c6e6"
+    }
+  }
+}
