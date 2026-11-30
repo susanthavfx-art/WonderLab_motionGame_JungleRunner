@@ -31,7 +31,38 @@ export function createRunner(host) {
     scene.add(mesh);
     return mesh;
   };
+  // Decorative texture on the existing road mesh; the game never uses this
+  // geometry for collisions. Assigned road models still take precedence.
+  const stoneCanvas = document.createElement("canvas");
+  stoneCanvas.width = stoneCanvas.height = 512;
+  const stone = stoneCanvas.getContext("2d");
+  if (stone) {
+    stone.fillStyle = "#65563c";
+    stone.fillRect(0, 0, 512, 512);
+    for (let row = 0; row < 8; row++) {
+      for (let col = -1; col < 5; col++) {
+        const x = col * 128 + (row % 2) * 64;
+        const y = row * 64;
+        const variation = (row * 37 + col * 23 + 1000) % 5;
+        stone.fillStyle = ["#a89164", "#b29a70", "#9f8a61", "#b9a477", "#a68f66"][variation];
+        stone.fillRect(x + 3, y + 3, 122, 58);
+        stone.fillStyle = "#6e824b88";
+        stone.fillRect(x + 5, y + 4, 20 + (variation * 7), 3);
+        stone.strokeStyle = "#6b60455c";
+        stone.beginPath();
+        stone.moveTo(x + 30, y + 22);
+        stone.lineTo(x + 47, y + 19);
+        stone.lineTo(x + 55, y + 27);
+        stone.stroke();
+      }
+    }
+  }
+  const stoneTexture = new T.CanvasTexture(stoneCanvas);
+  stoneTexture.colorSpace = T.SRGBColorSpace;
+  stoneTexture.wrapS = stoneTexture.wrapT = T.RepeatWrapping;
+  stoneTexture.repeat.set(1, 6);
   const track = box(8, 0.2, 65, "#c5d1bf", 0, -0.15, -22);
+  track.material.map = stoneTexture;
   const markings = [];
   for (let z = 0; z > -48; z -= 3) {
     for (const x of [-1.1, 1.1])
@@ -43,8 +74,13 @@ export function createRunner(host) {
   const defaultScenery = [];
   for (let i = 0; i < 32; i++) {
     const x = (i % 2 ? 1 : -1) * (5 + (i % 3));
-    defaultScenery.push(box(0.3, 1.5, 0.3, "#75926f", x, 0.75, -i * 3));
-    defaultScenery.push(box(1.6, 2, 1.6, "#a7b797", x, 2, -i * 3));
+    // Fallback scenery only. Custom environment/trees remain untouched.
+    const trunk = new T.Mesh(new T.CylinderGeometry(0.13, 0.24, 1.5, 7), mat("#70512e"));
+    const leaves = new T.Mesh(new T.IcosahedronGeometry(1.25, 1), mat(i % 3 ? "#357744" : "#568d40"));
+    trunk.position.set(x, 0.75, -i * 3);
+    leaves.position.set(x, 2, -i * 3);
+    scene.add(trunk, leaves);
+    defaultScenery.push(trunk, leaves);
   }
   const avatar = new T.Group();
   scene.add(avatar);
@@ -84,7 +120,7 @@ export function createRunner(host) {
       body.material.color.set(brand.primary);
       arms.forEach((m) => m.material.color.set(brand.accent));
       rails.forEach((m) => m.material.color.set(brand.accent));
-      track.material.color.set(brand.background).multiplyScalar(0.9);
+      track.material.color.set(brand.background).multiplyScalar(0.7);
       scene.fog.color.set(brand.background);
       host.style.backgroundColor = brand.background;
     },
@@ -176,6 +212,7 @@ export function createRunner(host) {
         o.geometry?.dispose();
         if (o.material) o.material.dispose();
       });
+      stoneTexture.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },
