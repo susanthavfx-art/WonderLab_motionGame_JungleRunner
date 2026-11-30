@@ -35,8 +35,11 @@ import {
   ShieldCheck,
   CircleHelp,
   VideoOff,
+  Volume2,
+  VolumeX,
 } from "lucide";
 import { startCamera } from "./motion/camera.js";
+import { createGameSound } from "./game-sound.js";
 import {
   MotionEngine,
   defaults,
@@ -69,6 +72,8 @@ const icons = {
   ShieldCheck,
   CircleHelp,
   VideoOff,
+  Volume2,
+  VolumeX,
 };
 const icon = (n) =>
   `<i data-lucide="${n.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()}"></i>`;
@@ -108,14 +113,14 @@ document.querySelector("#app").innerHTML = `
 <section class="panel tips-panel"><div class="tips-title">${icon("Activity")} A better tracking setup</div><ul><li>Step back until your entire body fits.</li><li>Use even lighting and a clear space.</li><li>One person in the camera at a time.</li></ul><div>Start around 2–3 m away; adjust to your camera.</div></section></aside></div>
 <section class="inputs-section"><div class="section-title"><div><h2>Movement inputs <span>05</span></h2><p>Live signals, ready to map to your game.</p></div><span class="signal-label"><span class="dot" id="signalDot"></span><span id="signalText">Waiting for input</span></span></div><div class="movement-grid">${cards.map(([id, title, ic, key]) => `<article class="movement-card" id="card-${id}"><div class="movement-top"><span class="movement-icon">${icon(ic)}</span><span class="input-state" id="state-${id}">IDLE</span></div><h3 id="title-${id}">${title}</h3><div class="input-value" id="value-${id}">${id === "lean" ? "0.00" : id === "run" ? "0" : "—"}<small>${id === "run" ? " steps/min" : id === "lean" ? " neutral" : ""}</small></div><div class="meter"><div id="meter-${id}"></div></div><div class="key-hint"><span>${key}</span><span>${id === "lean" ? "Continuous" : id === "run" ? "Cadence" : id === "squat" ? "Hold" : "Trigger"}</span></div></article>`).join("")}</div></section>
 <section class="panel branding-panel" id="brandingPanel"><div class="panel-heading"><div><h2>${icon("Settings2")} Event branding</h2><span class="section-sub">Make Wonder Run your client’s game. Changes preview live.</span></div><button class="button secondary compact" id="resetBrand">${icon("RotateCcw")} Reset branding</button></div><div class="branding-grid"><div class="branding-identity"><label for="brandTitle">Game title</label><input id="brandTitle" type="text" maxlength="60" value="WONDER RUN" placeholder="Your event game title"><small>Up to 60 characters · plain text</small><div class="brand-colours"><label for="brandPrimary">Primary<input id="brandPrimary" type="color" value="#d6f65c"><output id="primaryHex">#d6f65c</output></label><label for="brandAccent">Accent<input id="brandAccent" type="color" value="#304d3d"><output id="accentHex">#304d3d</output></label><label for="brandBackground">Backdrop<input id="brandBackground" type="color" value="#dfe8db"><output id="backgroundHex">#dfe8db</output></label></div></div><div class="branding-upload"><label for="brandLogo">Company logo</label><div class="brand-asset-preview"><img id="logoPreview" alt="Selected company logo" hidden><span id="logoPlaceholder">Your logo here</span></div><input id="brandLogo" type="file" accept="image/png,image/jpeg,image/webp"><div><small>PNG / JPEG / WebP · max 2 MB</small><button class="text-button" id="removeLogo">Remove logo</button></div></div><div class="branding-upload"><label for="brandBackdrop">Background image</label><div class="brand-asset-preview background-sample" id="backgroundPreview"><img id="backdropPreviewImage" alt="Selected game background" hidden><span id="backgroundPlaceholder">Colour backdrop</span></div><input id="brandBackdrop" type="file" accept="image/png,image/jpeg,image/webp"><div><small>PNG / JPEG / WebP · max 8 MB</small><button class="text-button" id="removeBackdrop">Remove image</button></div></div></div><div class="brand-status"><span id="brandStatus" role="status">Live preview · Use Save project to keep branding and assigned assets.</span><span>Orange blocks, blue bars and gold pickups keep their gameplay colours.</span></div></section>
-<div class="bottom-grid"><section class="panel runner-panel" id="runnerPanel"><header class="jungle-header"><div class="jungle-brand" aria-label="WonderLab Motion Jungle Run"><span class="jungle-brand-top">Wonder<span>Lab</span></span><span class="jungle-brand-motion">MOTION</span><span class="jungle-brand-title">JUNGLE RUN</span></div><div class="jungle-header-copy"><span class="jungle-kicker">YOUR NEXT ADVENTURE AWAITS</span><strong>Move. Dodge. Explore!</strong><span>One jungle. Three lanes. How far can you go?</span></div><button class="jungle-help" id="jungleGuide" aria-label="Open game guide">${icon("CircleHelp")} <span>HOW TO PLAY</span></button><button class="button secondary compact" id="expandRunner">${icon("Expand")} Focus view</button></header>
+<div class="bottom-grid"><section class="panel runner-panel" id="runnerPanel"><header class="jungle-header"><div class="jungle-brand" aria-label="WonderLab Motion Jungle Run"><span class="jungle-brand-top">Wonder<span>Lab</span></span><span class="jungle-brand-motion">MOTION</span><span class="jungle-brand-title">JUNGLE RUN</span></div><div class="runner-hud" aria-label="Game statistics"><span class="hud-stat"><i aria-hidden="true">★</i><b id="gameScore">0</b><small>SCORE</small></span><span class="hud-stat hud-lives"><i aria-hidden="true">♥</i><b id="gameLives">♥ ♥ ♥</b><small>LIVES</small></span><span class="hud-stat"><i aria-hidden="true">◷</i><b id="gameTime">60s</b><small>TIME</small></span><span class="hud-stat"><i aria-hidden="true">◆</i><b id="gameDistance">0m</b><small>DISTANCE</small></span></div><div class="header-actions"><button class="header-icon" id="settingsButton" aria-label="Game settings" title="Game settings">${icon("Settings2")}</button><button class="header-icon" id="soundButton" aria-label="Turn sound on" aria-pressed="false" title="Sound off">${icon("VolumeX")}</button><button class="jungle-help" id="jungleGuide" aria-label="Open game guide">${icon("CircleHelp")} <span>HOW TO PLAY</span></button></div><button class="button secondary compact" id="expandRunner">${icon("Expand")} Focus view</button></header>
 <div class="runner-playtest-layout"><div class="runner-stage" id="runner"><img class="game-backdrop" id="gameBackdrop" alt="" hidden><div class="runner-label"><img class="game-logo" data-brand-logo alt="Company logo" hidden><span data-brand-title>WONDER RUN</span><small id="runnerSource">WEBCAM · FULL BODY REQUIRED</small></div><span class="runner-state" id="runnerState">READY</span>
-<div class="runner-hud"><span>SCORE <b id="gameScore">0</b></span><span>LIVES <b id="gameLives">♥ ♥ ♥</b></span><span>TIME <b id="gameTime">60s</b></span><span>PICKUPS <b id="gameCoins">0</b></span></div>
+
 <div class="game-message" id="gameMessage" role="status" aria-live="polite"></div><div class="game-feedback" id="gameFeedback"></div>
 <div class="game-results" id="gameResults" hidden><img class="results-logo" data-brand-logo alt="Company logo" hidden><span data-brand-title>WONDER RUN</span><span>SESSION RESULTS</span><h3 id="resultTitle">Run complete</h3><strong id="resultScore">0</strong><p id="resultDetails"></p><button class="button primary" id="replayRunner">Play again ↗</button></div></div>
-<aside class="runner-monitor" aria-label="Live webcam playtest monitor"><div class="monitor-heading"><strong>${icon("Camera")} WEBCAM CONTROL</strong><span id="monitorBadge">CAMERA OFF</span></div><div class="monitor-preview" id="monitorPreview"><canvas id="monitorCanvas" aria-label="Mirrored live webcam and skeleton preview"></canvas><p id="monitorEmpty">Enable webcam to see your full body here while you play.</p></div><p id="monitorStatus" role="status">Enable webcam, then calibrate.</p><div class="monitor-quality" aria-label="Body visibility"><span id="monitor-torso">Torso —</span><span id="monitor-hands">Hands —</span><span id="monitor-legs">Feet —</span></div><div class="monitor-actions"><button class="button dark compact" id="monitorEnable">Enable webcam</button><button class="button secondary compact" id="monitorStop" aria-label="Stop webcam from game view">Stop</button><button class="button primary compact" id="monitorCalibrate">Calibrate stance</button><button class="text-button" id="monitorKeyboard">Use keyboard instead</button></div><small>🔒 On-device only · no video stored</small></aside><aside class="jungle-howto" aria-label="How to play"><div class="howto-heading">HOW TO PLAY <span>✦</span></div><div class="howto-intro">Ready for adventure?</div><div class="howto-step"><span class="howto-icon">↔</span><div><strong>LEAN TO MOVE</strong><small>Move left or right<br><b>A / D</b> on keyboard</small></div></div><div class="howto-step"><span class="howto-icon">↑</span><div><strong id="howtoJumpTitle">HANDS UP TO JUMP</strong><small>Jump over orange blocks<br><b>SPACE</b> on keyboard</small></div></div><div class="howto-step"><span class="howto-icon">↓</span><div><strong>DUCK TO DODGE</strong><small>Duck under blue bars<br><b>S</b> on keyboard</small></div></div><div class="howto-collect"><span>★</span><div><strong>COLLECT GOLD</strong><small>Gather pickups for bonus points!</small></div></div><p>Clear your space before you play.</p></aside></div>
-<div class="handsfree-bar"><label><input type="checkbox" id="handsFreeEnabled" checked> Hands-free webcam start</label><span id="handsFreeStatus" role="status">Enable webcam, then step back. Auto-calibrate → 3–2–1 → run.</span></div><div class="runner-toolbar"><select id="runMode" aria-label="Runner mode"><option value="auto">B · Auto-run</option><option value="steps">A · Run in place</option></select><select id="runDifficulty" aria-label="Runner difficulty"><option value="easy">Easy · 6 m/s</option><option value="normal" selected>Normal · 8 m/s</option><option value="hard">Hard · 10 m/s</option></select><select id="jumpInput" aria-label="Jump input"><option value="hands">Jump · Hands up</option><option value="physical">Jump · Physical jump</option></select><button class="button dark compact" id="playRunner">▶ Start run</button><button class="button secondary compact" id="resetRunner">${icon("RotateCcw")} Reset</button></div>
-<p class="runner-footnote" id="runnerInstructions">Lean / A-D: lanes · Both hands up / Space: jump orange blocks · S: duck blue bars · W: run in mode A · Escape: pause. Gold pickups +100; clear a row +50.</p><div class="runner-session" id="gameSession">60-second run · 3 lives · Seed 2026 · Mode changes reset the run</div></section>
+<aside class="runner-monitor" aria-label="Live webcam playtest monitor"><div class="monitor-heading"><strong>${icon("Camera")} WEBCAM CONTROL</strong><span id="monitorBadge">CAMERA OFF</span></div><div class="monitor-preview" id="monitorPreview"><canvas id="monitorCanvas" aria-label="Mirrored live webcam and skeleton preview"></canvas><p id="monitorEmpty">Enable webcam to see your full body here while you play.</p></div><p id="monitorStatus" role="status">Enable webcam, then calibrate.</p><div class="monitor-quality" aria-label="Body visibility"><span id="monitor-torso">Torso —</span><span id="monitor-hands">Hands —</span><span id="monitor-legs">Feet —</span></div><div class="monitor-actions"><button class="button dark compact" id="monitorEnable">Enable webcam</button><button class="button secondary compact" id="monitorStop" aria-label="Stop webcam from game view">Stop</button><button class="button primary compact" id="monitorCalibrate">Calibrate stance</button><button class="text-button" id="monitorKeyboard">Use keyboard instead</button></div><small>On-device only · no video stored</small></aside><aside class="jungle-howto" aria-label="How to play"><div class="jungle-goal"><span aria-hidden="true">★</span><div><strong>GAME GOAL</strong><small>Aim for <b>1,000 points</b></small><small id="goalProgress">0 / 1,000</small></div></div><div class="howto-heading">HOW TO PLAY <span>✦</span></div><div class="howto-intro">Ready for adventure?</div><div class="howto-step"><span class="howto-icon">↔</span><div><strong>LEAN TO MOVE</strong><small>Move left or right<br><b>A / D</b> on keyboard</small></div></div><div class="howto-step"><span class="howto-icon">↑</span><div><strong id="howtoJumpTitle">HANDS UP TO JUMP</strong><small>Jump over orange blocks<br><b>SPACE</b> on keyboard</small></div></div><div class="howto-step"><span class="howto-icon">↓</span><div><strong>DUCK TO DODGE</strong><small>Duck under blue bars<br><b>S</b> on keyboard</small></div></div><div class="howto-collect"><span>★</span><div><strong>COLLECT GOLD</strong><small>Gather pickups for bonus points!</small></div></div><p>Clear your space before you play.</p></aside></div>
+<div class="status-banner"><span class="status-glyph" aria-hidden="true">✺</span><div><strong>Ready? Move your <em>body to play!</em></strong><small>Webcam motion adventure · <span id="bottomGameState">READY</span> · <span id="bottomTracking">CAMERA OFF</span></small></div><span class="status-pickups">★ <b id="gameCoins">0</b> collected</span></div><div class="handsfree-bar"><label><input type="checkbox" id="handsFreeEnabled" checked> Hands-free webcam start</label><span id="handsFreeStatus" role="status">Enable webcam, then step back. Auto-calibrate → 3–2–1 → run.</span></div><div class="runner-toolbar" id="gameSettings"><select id="runMode" aria-label="Runner mode"><option value="auto">B · Auto-run</option><option value="steps">A · Run in place</option></select><select id="runDifficulty" aria-label="Runner difficulty"><option value="easy">Easy · 6 m/s</option><option value="normal" selected>Normal · 8 m/s</option><option value="hard">Hard · 10 m/s</option></select><select id="jumpInput" aria-label="Jump input"><option value="hands">Jump · Hands up</option><option value="physical">Jump · Physical jump</option></select><button class="button dark compact" id="playRunner">▶ Start run</button><button class="button secondary compact" id="resetRunner">${icon("RotateCcw")} Reset</button></div>
+<p class="runner-footnote" id="runnerInstructions">Lean / A-D: lanes · Both hands up / Space: jump orange blocks · S: duck blue bars · W: run in mode A · Escape: pause. Gold pickups +100; clear a row +50.</p><div class="runner-session" id="gameSession">60-second run · 3 lives · Seed 2026 · Mode changes reset the run</div><div class="jungle-footer"><span><b>WonderLab AR</b><small>Create Beyond Imagination</small></span><span>POWERED BY BODY MOTION TECHNOLOGY</span></div></section>
 <section class="panel tuning-panel" id="tuningPanel"><div class="small-heading"><h2>${icon("Settings2")} Input sensitivity</h2><button class="text-button" id="resetThresholds">Reset</button></div><p>Starting points, not universal settings. Lower Lean dead zone for easier steering; raise it if running sway changes lanes.</p>${[
   ["lean", "Lean dead zone", 0.05, 0.4, 0.01],
   ["squat", "Squat depth", 0.1, 0.5, 0.01],
@@ -143,6 +148,10 @@ createIcons({ icons });
 const engine = new MotionEngine();
 const template = createTemplate("runner", $("runner"));
 const game = template.game;
+const gameSound = createGameSound($("soundButton"), (enabled) => {
+  $("soundButton").innerHTML = icon(enabled ? "Volume2" : "VolumeX");
+  createIcons({ icons });
+});
 const handsFree = new HandsFreeStart();
 const runner = template.renderer;
 const brandFiles = { logo: null, background: null };
@@ -516,6 +525,10 @@ $("handsFreeEnabled").onchange = () => {
     handsFree.arm();
 };
 $("jungleGuide").onclick = () => $("guide").click();
+$("settingsButton").onclick = () => {
+  $("gameSettings").scrollIntoView({ behavior: "smooth", block: "center" });
+  $("runMode").focus({ preventScroll: true });
+};
 $("playRunner").onclick = playGame;
 $("resetRunner").onclick = resetGame;
 $("replayRunner").onclick = playGame;
@@ -602,6 +615,7 @@ window.addEventListener("pagehide", () => {
   stop();
   brandAssets.dispose();
   template.dispose();
+  gameSound.dispose();
 });
 function setQuality(p) {
   const q = quality(p);
@@ -695,6 +709,9 @@ function updateGameUI(a) {
   $("gameLives").textContent = "♥ ".repeat(game.lives).trim() || "—";
   $("gameTime").textContent = `${Math.ceil(game.duration - game.time)}s`;
   $("gameCoins").textContent = game.coins;
+  $("gameDistance").textContent = `${Math.floor(game.distance)}m`;
+  $("goalProgress").textContent = `${game.score.toLocaleString()} / 1,000`;
+  $("bottomGameState").textContent = game.state.toUpperCase();
   $("runnerSource").textContent =
     (source === "keyboard" ? "KEYBOARD SIMULATION" : "WEBCAM CONTROLS") +
     " · " +
@@ -768,6 +785,7 @@ function updateMonitor(a) {
           ? "LIVE"
           : "CAMERA OFF";
   $("monitorBadge").classList.toggle("good", live && a.valid);
+  $("bottomTracking").textContent = source === "keyboard" ? "KEYBOARD" : live && a.valid ? "TRACKING ACTIVE" : starting ? "CONNECTING" : live ? "TRACKING NOT READY" : "CAMERA OFF";
   $("monitorEmpty").hidden = live;
   $("monitorCanvas").hidden = !live;
   $("monitorEmpty").textContent =
@@ -954,6 +972,7 @@ function frame(now) {
                 ? "Hands-free active · Tracking loss pauses, full-body return restarts countdown"
                 : "Step back · Show head, hands, knees and feet. Hold still.";
   template.update(dt, a);
+  gameSound.update(game);
   template.render();
   characterEditor.tick();
   updateGameUI(a);

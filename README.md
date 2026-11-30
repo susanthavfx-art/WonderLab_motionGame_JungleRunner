@@ -4,7 +4,10 @@
 Use Node.js 22+. Run `npm install`, then `npm run dev`. For production: `npm run build`, then serve **dist/** over HTTPS (`npm run preview` for local testing). Do not double-click index.html: file:// is unsupported. Camera requires HTTPS or localhost, permission and full-body framing. First npm install requires internet; pose runtime/model files are bundled locally by Vite. Never enable a camera automatically.
 
 ## Play and safety
-Choose Enable webcam or Use keyboard instead. Calibrate with head, hands, knees and feet visible; retain countdown/tracking-loss pause. A/D: lanes, Space: jump, S: duck, W: run in run-in-place mode. Escape pauses. Check safe movement space, framing, jump choice and collisions before an event. No recordings or browser projects are exported.
+Choose Enable webcam or Use keyboard instead. Calibrate with head, hands, knees and feet visible; retain countdown/tracking-loss pause. A/D: lanes, Space: jump, S: duck, W: run in run-in-place mode. Escape pauses. The 1,000-point goal is an optional score challenge; the original 60-second and lives-based ending rules are unchanged. Optional synthesized pickup and collision sounds are off until enabled. Check safe movement space, framing, jump choice and collisions before an event. No recordings or browser projects are exported.
+
+## Tests
+Run `npm test` for simulation and synthetic motion-landmark regression tests. These do not replace testing webcam permission, real body tracking and movement on the actual event device.
 
 ## Edit
 - game.json: exported settings, branding, animation mappings and only assigned assets. Missing slots use generated geometry.
