@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "templateId": "runner",
-  "name": "WonderLab Jungle Run",
+  "name": "WonderLab Motion Jungle Run",
   "branding": {
-    "title": "WONDER RUN",
+    "title": "WonderLab Motion Jungle Run",
     "primary": "#d6f65c",
     "accent": "#304d3d",
     "background": "#dfe8db"
