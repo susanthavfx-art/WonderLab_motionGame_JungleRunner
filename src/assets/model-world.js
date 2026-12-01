@@ -36,6 +36,24 @@ function partsOf(scene) {
   return { parts, box, size: box.getSize(new T.Vector3()) };
 }
 
+// The optimized GLBs use KHR_mesh_quantization: position/normal arrive as
+// normalized integer attributes, and BufferGeometry.applyMatrix4() writes
+// transformed values back through them — clamping every vertex into a
+// ±1 cube (the "all pieces stacked in a tower" bug). Convert every
+// attribute to plain Float32 before transforming/merging.
+function toFloatGeometry(geometry) {
+  const g = geometry.clone();
+  for (const [name, attr] of Object.entries(g.attributes)) {
+    if (attr.array instanceof Float32Array && !attr.normalized) continue;
+    const values = new Float32Array(attr.count * attr.itemSize);
+    for (let i = 0; i < attr.count; i++)
+      for (let c = 0; c < attr.itemSize; c++)
+        values[i * attr.itemSize + c] = attr.getComponent(i, c);
+    g.setAttribute(name, new T.BufferAttribute(values, attr.itemSize));
+  }
+  return g;
+}
+
 // Build one Group from parts placed by each placement matrix. Geometries
 // sharing a material are merged, so a 90-tile floor is a single mesh.
 // `normalize` maps the model's own bounds to bottom-centre origin first.
@@ -45,7 +63,10 @@ function buildInstance({ parts, box }, placements, normalize) {
     const list = byMaterial.get(part.material) || [];
     for (const placement of placements) {
       const m = new T.Matrix4().multiplyMatrices(placement, normalize).multiply(part.matrix);
-      list.push(part.geometry.clone().applyMatrix4(m));
+      const g = toFloatGeometry(part.geometry).applyMatrix4(m);
+      g.boundingBox = null;
+      g.boundingSphere = null;
+      list.push(g);
     }
     byMaterial.set(part.material, list);
   }
