@@ -1,5 +1,6 @@
 import { createObjectView } from "./assets/object-view.js";
 import { createCharacterView } from "./assets/character-view.js";
+import { createBridge } from "./assets/bridge.js";
 import * as T from "three";
 // Renderer only: all gameplay, scoring and timing live in runner-game.js.
 export function createRunner(host) {
@@ -109,6 +110,13 @@ export function createRunner(host) {
     ],
     coin: box(0.42, 0.42, 0.18, "#edc649", 0, 1, -30),
   }));
+  // Default world: procedural Jungle Temple stone bridge (see bridge.js).
+  // Any assigned GLB road / environment / obstacle model still takes over.
+  const bridge = createBridge(scene);
+  obstacles.forEach((pool) => {
+    pool.block.material = bridge.materials.crate; // jump obstacle = wooden crate
+    pool.coin.material = bridge.materials.gold;
+  });
   const character = createCharacterView(scene);
   const objects = createObjectView(scene);
   let width = 0,
@@ -155,16 +163,24 @@ export function createRunner(host) {
       );
       objects.draw(game);
       const endless = objects.mode() === "endless";
-      track.visible = !(endless && objects.has("road"));
-      markings.forEach(
-        (m) => (m.position.y = endless && objects.has("road") ? 0.015 : 0),
-      );
+      // The procedural bridge is the default track; an assigned GLB road
+      // or environment model replaces it completely.
+      const bridgeVisible = !objects.has("road") && !objects.has("environment");
+      bridge.setVisible(bridgeVisible);
+      if (bridgeVisible) bridge.update(game.distance, performance.now() / 1000);
+      track.visible = !bridgeVisible && !(endless && objects.has("road"));
+      markings.forEach((m) => {
+        m.visible = !bridgeVisible;
+        m.position.y = endless && objects.has("road") ? 0.015 : 0;
+      });
       const fallback = objects.layout()?.props;
       defaultScenery.forEach((m, i) => {
         const index = Math.floor(i / 2);
-        m.visible = endless
-          ? !objects.hasScatter() && !!fallback?.[index]
-          : index < 16 && !objects.has("environment");
+        m.visible = bridgeVisible
+          ? false // bridge carries its own plants/rocks
+          : endless
+            ? !objects.hasScatter() && !!fallback?.[index]
+            : index < 16 && !objects.has("environment");
         if (endless && fallback?.[index]) {
           const prop = fallback[index];
           m.position.set(
@@ -208,6 +224,7 @@ export function createRunner(host) {
     dispose() {
       character.dispose();
       objects.dispose();
+      bridge.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         if (o.material) o.material.dispose();
