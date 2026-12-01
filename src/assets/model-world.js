@@ -199,6 +199,58 @@ export function createModelWorld(scene) {
     group.visible = world.visibleWanted;
   })().catch(() => { /* procedural fallback stays */ });
 
+  // ---- Pirate adventure map: ambient island world around the bridge ----
+  // The supplied map is one long cartoon island (stone road, water, palms,
+  // pirate props). Scaled so its long axis becomes a 72 m loop, road
+  // centred under the bridge and ground just below deck level, two copies
+  // scroll and wrap endlessly beside/under the stone bridge.
+  const MAP_LEN = 72;
+  let mapCopies = null;
+  (async () => {
+    try {
+      const gltf = await loader.loadAsync(BASE + "pirate-map.glb");
+      if (disposed) return;
+      const mapScene = gltf.scene;
+      const pivot = new T.Group();
+      pivot.add(mapScene);
+      let box = new T.Box3().setFromObject(pivot);
+      let size = box.getSize(new T.Vector3());
+      if (size.x > size.z) {
+        mapScene.rotation.y = Math.PI / 2; // long axis onto Z
+        pivot.updateMatrixWorld(true);
+        box = new T.Box3().setFromObject(pivot);
+        size = box.getSize(new T.Vector3());
+      }
+      // Road surface from the map's own road pieces (daolu = road,
+      // dimian = ground in the source file). The road box — not the
+      // terrain's — sets ground level and centre: terrain tiles include
+      // raised ground that would leave the bridge floating ~2 m up.
+      const roadBox = new T.Box3();
+      const groundBox = new T.Box3();
+      let foundRoad = false;
+      mapScene.traverse((o) => {
+        const label = `${o.name} ${o.parent?.name || ""}`;
+        if (!o.isMesh) return;
+        if (/daolu/i.test(label)) {
+          roadBox.union(new T.Box3().setFromObject(o));
+          foundRoad = true;
+        } else if (/dimian/i.test(label)) groundBox.union(new T.Box3().setFromObject(o));
+      });
+      const alignBox = foundRoad ? roadBox : groundBox;
+      const s = MAP_LEN / size.z;
+      const centerX = !alignBox.isEmpty()
+        ? (alignBox.min.x + alignBox.max.x) / 2
+        : (box.min.x + box.max.x) / 2;
+      const groundY = !alignBox.isEmpty() ? alignBox.max.y : box.min.y;
+      pivot.scale.setScalar(s);
+      pivot.position.set(-centerX * s, -groundY * s - 0.3, -box.max.z * s);
+      const holder = new T.Group();
+      holder.add(pivot);
+      mapCopies = [holder, holder.clone()];
+      mapCopies.forEach((c) => group.add(c));
+    } catch { /* bridge world works without the island layer */ }
+  })();
+
   const world = {
     group,
     crates,
@@ -212,6 +264,11 @@ export function createModelWorld(scene) {
       if (!v) crates.forEach((c) => (c.visible = false));
     },
     update(distance) {
+      if (mapCopies) {
+        const off = ((distance % MAP_LEN) + MAP_LEN) % MAP_LEN;
+        mapCopies[0].position.z = 10 + off;
+        mapCopies[1].position.z = 10 + off - MAP_LEN;
+      }
       if (!world.segments) return;
       for (let i = 0; i < SEG_COUNT; i++) {
         const wrapped = (((i * SEG_LEN - distance) % TOTAL) + TOTAL) % TOTAL;
